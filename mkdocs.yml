@@ -1,0 +1,34 @@
+site_name: rtl2cpp · RTL → C++ 改造记录
+site_description: 从内往外、从小往大把 SystemVerilog 流式系统改写为纯 C++，逐模块 Driver/Monitor/Scoreboard 对拍
+theme:
+  name: material
+  language: zh
+  palette:
+    scheme: default
+  features:
+    - navigation.sections
+    - content.code.copy
+plugins:
+  - d2
+  - search
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - 总览: index.md
+  - 改造方法论: methodology.md
+  - 模块改造记录:
+      - 步骤 1 · carry_adder（进位加法器）: modules/carry_adder.md
+      - 步骤 2 · mul_mod（乘法器）: modules/mul_mod.md
+      - 步骤 3 · fir_mod（复合模块）: modules/fir_mod.md
+      - 步骤 4 · sat_mod（饱和限幅）: modules/sat_mod.md
+      - 步骤 5 · varlat_mod（变延迟单元）: modules/varlat_mod.md
+      - 步骤 6 · gen_mod（数据发生器）: modules/gen_mod.md
+      - 步骤 7 · sync_fifo（存储）: modules/sync_fifo.md
+      - 步骤 8 · sink_mod（累加器）: modules/sink_mod.md
+      - 步骤 9 · top（顶层集成）: modules/top.md
+      - 步骤 10 · pipe_mod（并行流水 · max 综合）: modules/pipe_mod.md
+  - 对拍结果汇总: verification.md

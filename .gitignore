@@ -1,0 +1,5 @@
+build/
+site/
+.cache/
+*.vcd
+__pycache__/
