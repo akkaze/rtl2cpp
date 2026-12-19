@@ -41,8 +41,10 @@ FIFO 填满，因此每笔数据的**驻留时间**（`resp - issue`）= 固定�
 ## 对拍方法
 
 ```d2
-direction: right
+direction: down
 **.style.font-size: 20
+(** -> **)[*].style.font-size: 20
+(** -> **)[*].style.stroke: "#6c8ebf"
 
 mdl: top_cpp\nrun() 预测 {
   style.fill: "#fff2cc"

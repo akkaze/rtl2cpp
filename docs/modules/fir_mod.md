@@ -9,6 +9,8 @@
 
 ```d2
 **.style.font-size: 20
+(** -> **)[*].style.font-size: 20
+(** -> **)[*].style.stroke: "#6c8ebf"
 
 x: in_if.data {
   style.fill: "#dae8fc"

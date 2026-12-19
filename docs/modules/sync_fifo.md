@@ -35,8 +35,10 @@ public:
 通用流 runner，激励 `0..15` + 100 笔随机，逐笔判定数据恒等与 `lat == 1`。
 
 ```d2
-direction: right
+direction: down
 **.style.font-size: 20
+(** -> **)[*].style.font-size: 20
+(** -> **)[*].style.stroke: "#6c8ebf"
 
 drv: Driver {
   style.fill: "#dae8fc"

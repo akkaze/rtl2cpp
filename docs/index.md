@@ -7,8 +7,10 @@
 ## 系统流水线
 
 ```d2
-direction: right
+direction: down
 **.style.font-size: 20
+(** -> **)[*].style.font-size: 20
+(** -> **)[*].style.stroke: "#6c8ebf"
 
 gen: gen_mod\n计数器 LAT=0 {
   shape: oval
