@@ -9,8 +9,8 @@
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 x_d1: x_d1\n历史状态 {
@@ -111,7 +111,7 @@ private:
 
 ```d2
 shape: sequence_diagram
-**.style.font-size: 20
+**.style.font-size: 26
 
 drv: Driver
 dut: fir_mod(RTL)

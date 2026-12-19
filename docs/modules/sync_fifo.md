@@ -37,8 +37,8 @@ public:
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 drv: Driver {

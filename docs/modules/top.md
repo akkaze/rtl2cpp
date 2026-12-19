@@ -45,8 +45,8 @@ while (!done_o) {
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 mdl: top_cpp\nrun() 预测 {

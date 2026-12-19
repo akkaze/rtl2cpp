@@ -47,7 +47,7 @@ RTL 是 IDLE / WAIT / DONE 三态 FSM：
 
 ```d2
 shape: sequence_diagram
-**.style.font-size: 20
+**.style.font-size: 26
 
 drv: Driver
 dut: varlat_mod(RTL)

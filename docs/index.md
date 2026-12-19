@@ -8,8 +8,8 @@
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 gen: gen_mod\n计数器 LAT=0 {
@@ -70,8 +70,8 @@ sat -> sink: if_s4 {
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 top_mod: top 顶层 {
@@ -141,7 +141,7 @@ top_mod: top 顶层 {
 ```d2
 grid-rows: 4
 grid-columns: 3
-**.style.font-size: 20
+**.style.font-size: 26
 
 s1: ① serial_adder\n逐位串行 LAT=W · 被复用3次 {
   style.fill: "#dae8fc"

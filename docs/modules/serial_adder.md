@@ -65,7 +65,7 @@ TB 统一使用 `verif/common/tb_env.h` 的模板组件：
 
 ```d2
 shape: sequence_diagram
-**.style.font-size: 20
+**.style.font-size: 26
 
 drv: Driver
 dut: DUT(RTL)

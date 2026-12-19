@@ -12,8 +12,8 @@
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 x: in_if.data {
@@ -125,7 +125,7 @@ public:
 
 ```d2
 shape: sequence_diagram
-**.style.font-size: 20
+**.style.font-size: 26
 
 drv: Driver
 dut: parallel_pipe(RTL)

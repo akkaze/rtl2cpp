@@ -6,8 +6,8 @@
 ## 1. 总原则：从内往外、从小往大
 
 ```d2
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 top_mod: top 顶层 {
@@ -116,8 +116,8 @@ top_mod: top 顶层 {
 
 ```d2
 direction: down
-**.style.font-size: 20
-(** -> **)[*].style.font-size: 20
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
 drv: Driver {
@@ -177,7 +177,7 @@ mon -> sb: check(实际输出元组, resp, stall) {
 
 ```d2
 shape: sequence_diagram
-**.style.font-size: 20
+**.style.font-size: 26
 
 drv: Driver
 dut: DUT(RTL)
