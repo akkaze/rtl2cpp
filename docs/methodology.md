@@ -215,7 +215,7 @@ sb -> sb: y_rtl==y 且 (t+1)-t==1 ⇒ PASS {
 | 形状 | 模块=矩形；数据源=椭圆 `oval`；存储=圆柱 `cylinder`；**不使用纯圆形** |
 | 配色 | 蓝 `#dae8fc/#6c8ebf`=叶子与接口；绿 `#d5e8d4/#82b366`=复合/存储；橙 `#ffe6cc/#d79b00`=变延迟/对齐寄存/反压；紫 `#e1d5e7/#9673a6`=顶层/Scoreboard；黄 `#fff2cc/#d6b656`=C++ 模型/历史状态 |
 | 线型 | 数据通路 `stroke-width: 2`；反压、自检等辅助路径 `stroke-dash: 3` |
-| 信号连接 | 用 **ports**：连线直接接到容器内的端口子节点，如 `fir_mod.reg.q -> y`、`u_mul.p -> u_add1.b` |
+| 信号连接 | 用 `shape: port`（`side: top/bottom` 指定方位，`marker` 指定端点样式）：连线接到容器边界端口，如 `reg.q -> out_data`、`u_mul.p -> u_add1.b` |
 | 图类型 | 时序=`shape: sequence_diagram`；层次=嵌套容器；步骤总览=`grid-rows/grid-columns` |
 
 !!! note "语法以网页版为准"

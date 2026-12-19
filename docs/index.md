@@ -16,51 +16,56 @@ gen: gen_mod\n计数器 LAT=0 {
   shape: oval
   style.fill: "#dae8fc"
   style.stroke: "#6c8ebf"
+  out: out {shape: port {side: bottom}}
 }
 fifo: sync_fifo\n存储 LAT=1 {
   shape: cylinder
   style.fill: "#d5e8d4"
   style.stroke: "#82b366"
+  in: in {shape: port {side: top}}
+  out: out {shape: port {side: bottom}}
 }
 fir: fir_mod\nmul+2×adder LAT=1 {
   shape: rectangle
   style.fill: "#d5e8d4"
   style.stroke: "#82b366"
+  in: in {shape: port {side: top}}
+  out: out {shape: port {side: bottom}}
 }
 varlat: varlat_mod\n变延迟 bw+1 {
   shape: rectangle
   style.fill: "#ffe6cc"
   style.stroke: "#d79b00"
+  in: in {shape: port {side: top}}
+  out: out {shape: port {side: bottom}}
 }
 sat: sat_mod\n饱和限幅 LAT=0 {
   shape: rectangle
   style.fill: "#dae8fc"
   style.stroke: "#6c8ebf"
+  in: in {shape: port {side: top}}
+  out: out {shape: port {side: bottom}}
 }
 sink: sink_mod\n累加 LAT=1 {
   shape: rectangle
   style.fill: "#d5e8d4"
   style.stroke: "#82b366"
+  in: in {shape: port {side: top}}
 }
 
-gen -> fifo: if_s0 valid/ready/data {
-  style.stroke: "#6c8ebf"
+gen.out -> fifo.in: if_s0 valid/ready/data {
   style.stroke-width: 2
 }
-fifo -> fir: if_s1 {
-  style.stroke: "#6c8ebf"
+fifo.out -> fir.in: if_s1 {
   style.stroke-width: 2
 }
-fir -> varlat: if_s2 {
-  style.stroke: "#6c8ebf"
+fir.out -> varlat.in: if_s2 {
   style.stroke-width: 2
 }
-varlat -> sat: if_s3 {
-  style.stroke: "#6c8ebf"
+varlat.out -> sat.in: if_s3 {
   style.stroke-width: 2
 }
-sat -> sink: if_s4 {
-  style.stroke: "#6c8ebf"
+sat.out -> sink.in: if_s4 {
   style.stroke-width: 2
 }
 ```

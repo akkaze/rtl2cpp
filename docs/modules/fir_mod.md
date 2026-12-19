@@ -8,14 +8,11 @@
 ## 内部结构（d2 ports：连接到容器内的子模块端口）
 
 ```d2
+direction: down
 **.style.font-size: 20
 (** -> **)[*].style.font-size: 20
 (** -> **)[*].style.stroke: "#6c8ebf"
 
-x: in_if.data {
-  style.fill: "#dae8fc"
-  style.stroke: "#6c8ebf"
-}
 x_d1: x_d1\n历史状态 {
   style.fill: "#fff2cc"
   style.stroke: "#d6b656"
@@ -29,47 +26,45 @@ fir_mod: {
   style.fill: "#eef7ec"
   style.stroke: "#82b366"
 
+  in_data: in_if.data {shape: port {side: top}}
+  out_data: out_if.data {shape: port {side: bottom}}
+
   u_mul: ② mul_mod\n2×x_d1 {
     style.fill: "#dae8fc"
     style.stroke: "#6c8ebf"
-    a: a
-    p: p
+    a: a {shape: port {side: top}}
+    p: p {shape: port {side: bottom}}
   }
   u_add1: ① carry_adder\nx + 2·x_d1 {
     style.fill: "#dae8fc"
     style.stroke: "#6c8ebf"
-    a: a
-    b: b
-    sum: sum
+    a: a {shape: port {side: top}}
+    b: b {shape: port {side: top}}
+    sum: sum {shape: port {side: bottom}}
   }
   u_add2: ① carry_adder\npartial + x_d2 {
     style.fill: "#dae8fc"
     style.stroke: "#6c8ebf"
-    a: a
-    b: b
-    sum: sum
+    a: a {shape: port {side: top}}
+    b: b {shape: port {side: top}}
+    sum: sum {shape: port {side: bottom}}
   }
   reg: y_reg\n输出寄存 1 拍 {
     style.fill: "#ffe6cc"
     style.stroke: "#d79b00"
-    d: d
-    q: q
+    d: d {shape: port {side: top}}
+    q: q {shape: port {side: bottom}}
   }
 
+  in_data -> u_add1.a
   u_mul.p -> u_add1.b
   u_add1.sum -> u_add2.a
   u_add2.sum -> reg.d: total>>2
+  reg.q -> out_data
 }
 
-x -> fir_mod.u_add1.a
 x_d1 -> fir_mod.u_mul.a
 x_d2 -> fir_mod.u_add2.b
-fir_mod.reg.q -> y: out_if.data
-
-y: {
-  style.fill: "#d5e8d4"
-  style.stroke: "#82b366"
-}
 ```
 
 功能：`y = (x + 2·x_d1 + x_d2) >> 2`；`x_d1/x_d2` 是前两拍输入。
