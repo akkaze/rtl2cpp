@@ -9,7 +9,8 @@ theme:
     - navigation.sections
     - content.code.copy
 plugins:
-  - d2
+  - d2:
+      layout: tala
   - search
 markdown_extensions:
   - admonition

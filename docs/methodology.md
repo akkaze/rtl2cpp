@@ -217,3 +217,5 @@ sb -> sb: y_rtl==y 且 (t+39)-t==39 ⇒ PASS {
 6. **复用 TB 封装**：所有 TB 统一使用 `verif/common/tb_env.h` 的模板组件——
    `ClockDriver`、`StreamDriver` / `StartDoneDriver` / `ReadyDriver`、
    `StreamMonitor` / `Monitor`、`Scoreboard`，不在 TB 里手写驱动/采样循环。
+7. **d2 布局**：文档所有 d2 图统一使用 **tala** 引擎渲染
+   （`mkdocs.yml` 中 `plugins.d2.layout: tala`），并以本地 `mkdocs build` 通过为准。

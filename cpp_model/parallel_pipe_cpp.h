@@ -17,12 +17,6 @@ namespace stream_model {
 template <int DATA_W = 16>
 class parallel_pipe_cpp {
 public:
-    static constexpr int LAT =
-        (shift_add_mul_cpp<DATA_W, 2, DATA_W + 1>::LAT > serial_adder_cpp<DATA_W + 1>::LAT
-             ? shift_add_mul_cpp<DATA_W, 2, DATA_W + 1>::LAT
-             : serial_adder_cpp<DATA_W + 1>::LAT)
-        + serial_adder_cpp<DATA_W + 2>::LAT + 1;
-
     // 纯函数：支路状态（寄存器）只影响延迟拍数，不影响当前输入到输出的映射
     int compute(uint32_t x, uint32_t& y) const
     {

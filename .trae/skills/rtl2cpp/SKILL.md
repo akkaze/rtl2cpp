@@ -56,6 +56,6 @@ description: Rewrite RTL modules into pure C++ latency models with per-module Dr
 
 - 每模块一页：RTL 功能 → C++ 模型 → latency 推导 → 对拍方法 → 结果链接；另有方法论页与结果汇总页（真实数值，不虚构）。
 - d2：每图 `**.style.font-size: 20`，边标签同步放大 `(** -> **)[*].style.font-size: 20`，边默认蓝色描边 `(** -> **)[*].style.stroke: "#6c8ebf"`；结构图布局一律 `direction: down`（从上向下）；模块=矩形、数据源=椭圆 oval、存储=圆柱 cylinder，不用纯圆形；蓝=叶子/接口、绿=复合、橙=变延迟/对齐/反压、紫=顶层/Scoreboard、黄=C++ 模型；数据通路 `stroke-width: 2`；时序用 sequence_diagram、总览用 grid、层次用嵌套容器。
-- d2 语法以**本地已安装版本**为准，所有图必须 `mkdocs build` 本地通过；不使用 `shape: port` 等本地不支持的语法，模块间直接连节点。
+- d2 渲染统一使用 **tala** 布局引擎（`mkdocs.yml` 中 `plugins.d2.layout: tala`）；所有图必须 `mkdocs build` 本地通过；不使用 `shape: port` 等本地不支持的语法，模块间直接连节点。
 - `top` 是 d2 保留字段，不能作容器名（用 `top_mod`）。
 - 完成标准：该模块 ctest PASS + `mkdocs build` 无 ERROR，才进入下一模块。
