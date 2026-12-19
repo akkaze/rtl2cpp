@@ -28,7 +28,7 @@ jobs:
         with:
           go-version: 'stable'
 
-      - name: Install d2 (master — 与 play.d2lang.com 一致，支持 shape: port)
+      - name: Install d2 master（与 play.d2lang.com 一致，支持 shape port）
         run: go install oss.terrastruct.com/d2@master
 
       - name: Install mkdocs
