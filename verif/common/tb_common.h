@@ -45,8 +45,10 @@ class Scoreboard {
 public:
     explicit Scoreboard(const char* name) : name_(name) {}
 
+    // lat >= 0：同时校验 latency；lat = -1：只校验功能（如 top 不预测握手/排队）
     void push_expected(std::tuple<OUTS...> outs, int lat, uint64_t issue) {
         q_.push_back({outs, lat, issue});
+        if (lat >= 0) latency_checked_ = true;
     }
 
     // stall：该事务在输出侧被反压的拍数；无反压时为 0
@@ -62,8 +64,9 @@ public:
         q_.pop_front();
         const bool func_ok = (outs == e.outputs);
         const uint64_t actual = resp - e.issue;
-        const bool lat_ok = (actual >= stall) &&
-                            (actual - stall == static_cast<uint64_t>(e.latency));
+        const bool lat_ok = (e.latency < 0) ||
+                            ((actual >= stall) &&
+                             (actual - stall == static_cast<uint64_t>(e.latency)));
         if (!func_ok || !lat_ok) {
             std::printf("[%s/SB] FAIL: 实际", name_);
             detail::log_outputs(outs);
@@ -88,8 +91,12 @@ public:
                         name_, errors_, (unsigned long long)total_);
             return 1;
         }
-        std::printf("[%s] PASS: %llu 笔输出全部一致（功能 + latency）\n",
-                    name_, (unsigned long long)total_);
+        if (latency_checked_)
+            std::printf("[%s] PASS: %llu 笔输出全部一致（功能 + latency）\n",
+                        name_, (unsigned long long)total_);
+        else
+            std::printf("[%s] PASS: %llu 笔输出功能一致（latency 未预测）\n",
+                        name_, (unsigned long long)total_);
         return 0;
     }
 
@@ -98,6 +105,7 @@ private:
     std::deque<Expect<OUTS...>> q_;
     uint64_t total_ = 0;
     int errors_ = 0;
+    bool latency_checked_ = false;
 };
 
 } // namespace tb

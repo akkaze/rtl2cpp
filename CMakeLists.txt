@@ -25,6 +25,7 @@ set(RTL_ALL
   ${RTL_DIR}/varlat_mod.sv
   ${RTL_DIR}/parallel_pipe.sv
   ${RTL_DIR}/stream_system.sv
+  ${RTL_DIR}/top.sv
 )
 
 # 有意保留的 RTL 写法对应的 lint waiver（黄金 RTL 不改动）

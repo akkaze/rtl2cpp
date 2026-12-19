@@ -1,47 +1,66 @@
-# 步骤 ⑨ · top（顶层集成 · 端到端逐拍对拍）
+# 步骤 ⑨ · top（顶层集成 · 端到端功能对拍）
 
-> 对应 RTL：`rtl/stream_system.sv` 中 `top` · C++ 模型：`cpp_model/top_cpp.h`
+> 对应 RTL：`rtl/top.sv` · C++ 模型：`cpp_model/top_cpp.h`（仅测试调用）
 
-最后一步：把全部已验证的子模型组装成系统级模型，
-与 RTL 做**端到端逐拍对拍**——`checksum` 与 `done_cycle` 都必须严格一致。
+最后一步：把全部已验证的子模型组装成系统级模型。
+`top_cpp` 与其它模块保持同一改造方法——**纯函数 `compute()`**：
+`for` 循环按输入顺序复用子模型算功能，返回值只带单笔链路的 latency 注解；
+**不模拟握手、反压、FIFO 排队和逐拍状态**。
 
-## 顶层 C++ 模型：复用子模型 + 外置状态逐拍推进
+## 顶层 C++ 模型：复用子模型的纯函数
 
-`top_cpp` 内部持有全部子模型对象（`gen_mod_cpp` / `sync_fifo_cpp` / `fir_mod_cpp` /
-`varlat_mod_cpp` / `sat_clamp_cpp` / `sink_mod_cpp`），`run()` 每拍分三段执行，
-与 SV 的"组合求值 → NBA 更新"语义一一对应：
+```cpp
+template <int DATA_W = 16, int NUM = 16, int DEPTH = 8>
+class top_cpp {
+public:
+    struct result {
+        uint32_t checksum;            // 16 笔数据的累加和
+        int latency;                  // 单笔数据走完整条链的 latency
+        std::vector<int> varlat_lat;  // 每笔 varlat 的 latency
+        std::vector<uint32_t> y;      // 每笔进入 sink 的值
+    };
 
-```text
-while (!done_o) {
-    ++cycle;
-    1. 组合求值：由各模块当前状态算 ready/valid/data
-                 （fir/sink 是单笔事务，运算期间 in_ready=0）
-    2. 握手判定：gen_hs / fifo_rd / varlat_hs_in / sat_hs / sink_hs
-    3. 状态更新：调子模型 compute() 算功能，再更新外置状态
-                 （fifo 先 pop 后 push；fir 用 busy 计数器占 39 拍；
-                   sink 用 busy 计数器占 33 拍后再回写 acc）
-}
+    result compute() const
+    {
+        uint32_t x_d1 = 0, x_d2 = 0, acc = 0;
+        for (int i = 0; i < NUM; ++i) {
+            int lat = 0;
+            uint32_t x, f, y, v, s, acc_next;
+            lat += gen_.compute(i, x);
+            lat += fifo_.compute(x, f);          // 恒等映射，不建模队列深度
+            lat += fir_.compute(f, x_d1, x_d2, y);
+            x_d2 = x_d1; x_d1 = f;
+            lat += varlat_.compute(y, v);
+            lat += sat_.compute(v, s);
+            lat += sink_.compute(acc, s, acc_next);
+            acc = acc_next;
+        }
+        return {acc, /* 最后一笔 latency */ lat, ...};
+    }
+};
 ```
 
-每个子模块的 `compute()` 在顶层被复用的位置：
+关键点与单模块完全一致：
 
-| 子模型 | 顶层调用点 | 贡献 |
+- **功能靠循环**：按 `i = 0..NUM-1` 顺序调用子模型，历史状态 `x_d1/x_d2`、`acc` 用局部变量外置。
+- **延迟靠返回值**：`lat` 累加各子模型 `compute()` 的返回值；不摆流水、不 `wait()`、不要时钟。
+- **握手细节忽略**：不实现 ready/valid、FIFO 满、fir/sink 单笔事务、varlat 反压等调度逻辑。
+
+## latency 推导
+
+单笔链路：`gen(0) + fifo(1) + fir(39) + varlat(bw+1) + sat(1) + sink(33)`
+= `74 + (bw+1)`。最后一笔 `bw=4` ⇒ **单笔 latency = 79**。
+
+`top` 的 RTL 端到端 `done_cycle`（本配置实测 679 拍）还包含 16 笔数据之间的重叠与排队，
+**不属于任何单模块 latency，也不由纯函数模型预测**；TB 只把 RTL 的 `done_cycle` 作为观测值打印。
+
+## Driver / Monitor / Scoreboard 对拍
+
+| 角色 | 组件 | 行为 |
 |---|---|---|
-| `gen_mod_cpp` | 每拍生成 `gen_data` | 数据源 |
-| `sync_fifo_cpp` | 入队时恒等映射 | 存储语义，队列由 `std::deque` 外置 |
-| `fir_mod_cpp` | fir 输入握手时算 `y_next`，busy 计数 39 拍 | LAT=39 |
-| `varlat_mod_cpp` | IDLE 接收时返回 `lat=bw+1` 驱动 FSM | 数据相关延迟 |
-| `sat_clamp_cpp` | sat 输入握手时算限幅值，寄存一拍 | LAT=1 |
-| `sink_mod_cpp` | sink 握手时算 `acc_next`，busy 计数 33 拍后回写 | LAT=33 |
-
-## 驻留时间 = 各段 latency + 排队
-
-`fir_mod`（39 拍/笔）与 `sink_mod`（33 拍/笔）都是单笔事务，处理期间 `in_ready=0`。
-上游 `gen/fifo` 可以继续供数直到 FIFO 填满，因此每笔数据的**驻留时间**（`resp - issue`）
-= 固定段延迟 + 在 FIFO/fir 中的排队等待。排队不属于任何单模块 latency，
-只能在顶层用逐拍仿真复现——这正是顶层模型存在的意义。
-
-## 对拍方法
+| Driver | `ClockDriver` | 驱动复位/时钟，让自启动系统跑完 |
+| Monitor | `Monitor` | `done_o` 拉高拍采样 `checksum_o` |
+| Scoreboard | `Scoreboard<uint32_t>` | 只比较 `checksum`（`lat = -1` 表示不预测端到端拍数） |
 
 ```d2
 direction: down
@@ -49,7 +68,7 @@ direction: down
 (** -> **)[*].style.font-size: 26
 (** -> **)[*].style.stroke: "#6c8ebf"
 
-mdl: top_cpp\nrun() 预测 {
+mdl: top_cpp\ncompute() 纯函数 {
   style.fill: "#fff2cc"
   style.stroke: "#d6b656"
 }
@@ -57,29 +76,25 @@ dut: top(RTL)\nVerilator {
   style.fill: "#d5e8d4"
   style.stroke: "#82b366"
 }
-sb: Scoreboard {
+sb: Scoreboard\n只判 checksum {
   style.fill: "#e1d5e7"
   style.stroke: "#9673a6"
 }
 
-mdl -> sb: push_expected((checksum), lat=done_cycle, issue=0) {
+mdl -> sb: push_expected((checksum), lat=-1) {
   style.stroke: "#d6b656"
 }
-dut -> sb: check((checksum_rtl), resp=done_cycle_rtl) {
+dut -> sb: check((checksum_rtl)) {
   style.stroke: "#82b366"
   style.stroke-width: 2
 }
-sb -> sb: checksum 相等 且 done_cycle 严格相等 ⇒ PASS {
+sb -> sb: checksum 相等 ⇒ PASS {
   style.stroke: "#9673a6"
   style.stroke-dash: 3
 }
 ```
 
-- `issue = 0`（系统自启动），`resp = done_cycle`，latency 判定等价于
-  **C++ 预测的 done_cycle 与 RTL 实测逐拍一致**
 - 附加黄金检查：`checksum == 105`
-- TB 使用 `ClockDriver` 驱动复位/时钟，`Monitor` 在 `done_o` 拍采样 `checksum_o`，
-  `Scoreboard` 同时判定 checksum 与 done_cycle
-- TB 同时打印 16 笔数据的 `issue / resp / 驻留拍数 / varlat_lat` 表，供分析排队行为
+- TB 打印 16 笔数据的 `varlat_lat` 与 `y`，以及 RTL 实测 `done_cycle`（仅观测，不参与判定）
 
-对拍数值结果（done_cycle、逐笔延迟表）见 [对拍结果汇总](../verification.md)。
+对拍数值结果见 [对拍结果汇总](../verification.md)。

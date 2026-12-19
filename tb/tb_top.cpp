@@ -1,7 +1,7 @@
 // 步骤⑨ 对拍：top 端到端（C++ 模型 vs Verilator RTL）
 // Driver：时钟/复位驱动整个自启动系统
 // Monitor：done_o 拉高拍采样 checksum_o
-// Scoreboard：checksum 相等，且 RTL done_cycle == C++ 预测 done_cycle
+// Scoreboard：只比较 checksum；top_cpp 是纯函数，不预测握手/排队/done_cycle
 #include "Vtop.h"
 #include "verilated.h"
 #include "verilated_vcd_c.h"
@@ -15,17 +15,14 @@ int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
     Verilated::traceEverOn(true);
 
-    // ---- 纯 C++ 顶层模型：预测 done_cycle / checksum / 每笔延迟 ----
+    // ---- 纯 C++ 顶层模型：for 循环复用子模型，返回 checksum + 单笔 latency ----
     stream_model::top_cpp<> model;
-    const auto exp = model.run();
-    std::printf("[CPP] done @ %d cycles, checksum=%u\n", exp.done_cycle, exp.checksum);
-    std::printf("[CPP]  i  issue  resp  dwell  varlat_lat    y\n");
-    for (size_t i = 0; i < exp.y.size(); ++i) {
-        std::printf("[CPP] %2zu  %5d  %4d  %5d  %10d  %4u\n",
-                    (unsigned)i, exp.issue_cycle[i], exp.resp_cycle[i],
-                    exp.resp_cycle[i] - exp.issue_cycle[i],
-                    exp.varlat_lat[i], exp.y[i]);
-    }
+    const auto exp = model.compute();
+    std::printf("[CPP] checksum=%u, path latency=%d\n", exp.checksum, exp.latency);
+    std::printf("[CPP]  i  varlat_lat    y\n");
+    for (size_t i = 0; i < exp.y.size(); ++i)
+        std::printf("[CPP] %2zu  %10d  %4u\n",
+                    i, exp.varlat_lat[i], exp.y[i]);
 
     // ---- Verilator RTL ----
     auto* dut = new Vtop;
@@ -47,8 +44,8 @@ int main(int argc, char** argv) {
     const int MAX_CYCLES = 50000;
     while (!dut->done_o && clk.cycle() < MAX_CYCLES) clk.tick();
 
-    // ---- Scoreboard：checksum + done_cycle 双判定 ----
-    sb.push_expected(std::tuple<uint32_t>{exp.checksum}, exp.done_cycle, 0);
+    // ---- Scoreboard：只判 checksum；lat=-1 表示不预测端到端拍数 ----
+    sb.push_expected(std::tuple<uint32_t>{exp.checksum}, -1, 0);
     if (dut->done_o) {
         std::printf("[RTL] done @ %llu cycles, checksum=%u\n",
                     (unsigned long long)clk.cycle(), (unsigned)dut->checksum_o);
