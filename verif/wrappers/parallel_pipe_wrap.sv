@@ -1,5 +1,5 @@
-// sat_mod 验证顶层：stream_if → 扁平端口
-module sat_mod_wrap (
+// parallel_pipe 验证顶层：stream_if → 扁平端口
+module parallel_pipe_wrap (
   input  logic        clk,
   input  logic        rst_n,
   input  logic        in_valid,
@@ -20,7 +20,5 @@ module sat_mod_wrap (
   assign out_data     = out_if.data;
   assign out_if.ready = out_ready;
 
-  sat_mod #(.DATA_W(16), .SAT_MAX(1000), .SAT_MIN(-1000)) u_dut (
-    .in_if(in_if.snk), .out_if(out_if.src)
-  );
+  parallel_pipe #(.DATA_W(16)) u_dut (.in_if(in_if.snk), .out_if(out_if.src));
 endmodule

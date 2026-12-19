@@ -1,11 +1,11 @@
-// 步骤⑩ 对拍：pipe_mod（并行流水，LAT = max(支路A=1, 支路B=2) + 0 = 2）
-#include "Vpipe_mod_wrap.h"
+// 步骤⑩ 对拍：parallel_pipe（并行流水，LAT = max(支路A=3, 支路B=3) + 1 = 4）
+#include "Vparallel_pipe_wrap.h"
 #include "verilated.h"
 #include <random>
 #include <utility>
 #include <vector>
-#include "pipe_mod_cpp.h"
-#include "stream_tb.h"
+#include "parallel_pipe_cpp.h"
+#include "tb_env.h"
 
 int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
@@ -15,11 +15,15 @@ int main(int argc, char** argv) {
     std::mt19937 rng(11);
     for (int i = 0; i < 100; ++i) stim.push_back(rng() & 0xFFFF);
 
-    stream_model::pipe_mod_cpp<16> model;
+    stream_model::parallel_pipe_cpp<16> model;
     auto fn = [&](uint32_t x) {
         uint32_t y = 0;
         const int lat = model.compute(x, y);  // std::max 综合两条并行支路
         return std::make_pair(y, lat);
     };
-    return tb::run_stream_tb<Vpipe_mod_wrap>("pipe_mod", stim, fn);
+    auto* dut = new Vparallel_pipe_wrap;
+    tb::StreamEnv<Vparallel_pipe_wrap> env(dut);
+    const int rc = env.run("parallel_pipe", stim, fn);
+    delete dut;
+    return rc;
 }

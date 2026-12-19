@@ -1,8 +1,8 @@
 #pragma once
 // 对拍公共组件：时钟推进 + 通用 Scoreboard
-// 输出用 std::tuple 统一表达，expect 里只有一个输出字段：
+// 输出用 std::tuple 统一表达，Expect 里只有一个输出字段：
 //   单输出模块（fir/sat/varlat/...）：std::tuple<uint32_t>
-//   双输出模块（carry_adder）      ：std::tuple<uint32_t, bool> = (sum, cout)
+//   双输出模块（serial_adder）     ：std::tuple<uint32_t, bool> = (sum, cout)
 // 判定不变：功能 = 输出元组整体相等；延迟 = resp_cycle - issue_cycle == compute() 返回值
 #include <cstdint>
 #include <cstdio>
@@ -32,23 +32,25 @@ void log_outputs(const Tuple& t) {
 } // namespace detail
 
 // 期望事务：输出元组是唯一输出字段，元素个数由模块决定
+// 对拍契约：resp_cycle - issue_cycle - stall == compute() 返回值
 template <typename... OUTS>
-struct expect {
+struct Expect {
     std::tuple<OUTS...> outputs;  // 单输出 1 元，双输出 2 元，以此类推
     int                 latency;  // compute() 返回的期望 latency
-    uint64_t            issue;    // 输入握手拍（组合模块为输入施加拍）
+    uint64_t            issue;    // 输入握手拍（start 或 valid&&ready 拍）
 };
 
 template <typename... OUTS>
-class scoreboard {
+class Scoreboard {
 public:
-    explicit scoreboard(const char* name) : name_(name) {}
+    explicit Scoreboard(const char* name) : name_(name) {}
 
     void push_expected(std::tuple<OUTS...> outs, int lat, uint64_t issue) {
         q_.push_back({outs, lat, issue});
     }
 
-    void check(std::tuple<OUTS...> outs, uint64_t resp) {
+    // stall：该事务在输出侧被反压的拍数；无反压时为 0
+    void check(std::tuple<OUTS...> outs, uint64_t resp, uint64_t stall = 0) {
         ++total_;
         if (q_.empty()) {
             std::printf("[%s/SB] FAIL: 期望队列为空却收到输出 @%llu\n",
@@ -56,18 +58,20 @@ public:
             ++errors_;
             return;
         }
-        const expect<OUTS...> e = q_.front();
+        const Expect<OUTS...> e = q_.front();
         q_.pop_front();
         const bool func_ok = (outs == e.outputs);
         const uint64_t actual = resp - e.issue;
-        const bool lat_ok = (actual == static_cast<uint64_t>(e.latency));
+        const bool lat_ok = (actual >= stall) &&
+                            (actual - stall == static_cast<uint64_t>(e.latency));
         if (!func_ok || !lat_ok) {
             std::printf("[%s/SB] FAIL: 实际", name_);
             detail::log_outputs(outs);
             std::printf(" 期望");
             detail::log_outputs(e.outputs);
-            std::printf(" | lat=%llu(期望%d) issue=%llu resp=%llu\n",
-                        (unsigned long long)actual, e.latency,
+            std::printf(" | resp-issue=%llu stall=%llu lat=%llu(期望%d) issue=%llu resp=%llu\n",
+                        (unsigned long long)actual, (unsigned long long)stall,
+                        (unsigned long long)(actual - stall), e.latency,
                         (unsigned long long)e.issue, (unsigned long long)resp);
             ++errors_;
         }
@@ -91,7 +95,7 @@ public:
 
 private:
     const char* name_;
-    std::deque<expect<OUTS...>> q_;
+    std::deque<Expect<OUTS...>> q_;
     uint64_t total_ = 0;
     int errors_ = 0;
 };

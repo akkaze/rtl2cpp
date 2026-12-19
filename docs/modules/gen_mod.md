@@ -29,12 +29,12 @@ public:
 
 ## Driver / Monitor / Scoreboard 对拍
 
-纯源模块不能使用通用流 runner（没有输入端口），TB 单独写，但三角色不变：
+纯源模块没有输入端口，TB 使用 `tb_env.h` 中对应的模板组件：
 
-| 角色 | 行为 |
-|---|---|
-| Driver | 只驱动 `out_ready = 1`，不注入任何数据 |
-| Monitor | 每拍检查 `out_valid && out_ready`，采样 `out_data` |
-| Scoreboard | 用 `gen_mod_cpp.compute(recv)` 生成期望值，逐笔比较序列 `0..15`；附加检查：16 笔发完后 `out_valid` 必须保持 0 |
+| 角色 | 组件 | 行为 |
+|---|---|---|
+| Driver | `ReadyDriver` | 只驱动 `out_ready = 1`，不注入任何数据 |
+| Monitor | `Monitor` | 每拍检查 `out_valid && out_ready`，采样 `out_data` |
+| Scoreboard | `Scoreboard<uint32_t>` | 用 `gen_mod_cpp.compute(recv)` 生成期望值，逐笔比较序列 `0..15`；附加检查：16 笔发完后 `out_valid` 必须保持 0 |
 
 对拍结果见 [对拍结果汇总](../verification.md)。

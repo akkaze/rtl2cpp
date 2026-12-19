@@ -1,12 +1,12 @@
-// 步骤③ 对拍：fir_mod（复合模块，LAT = 0+0+0+1 = 1）
-// C++ 模型复用 mul_mod_cpp + 2×carry_adder_cpp；历史状态 x_d1/x_d2 由 Driver 侧维护
+// 步骤③ 对拍：fir_mod（复合模块，LAT = 1+1+1+1 = 4）
+// C++ 模型复用 shift_add_mul_cpp + 2×serial_adder_cpp；历史状态 x_d1/x_d2 由 Driver 侧维护
 #include "Vfir_mod_wrap.h"
 #include "verilated.h"
 #include <random>
 #include <utility>
 #include <vector>
 #include "fir_mod_cpp.h"
-#include "stream_tb.h"
+#include "tb_env.h"
 
 int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
@@ -25,5 +25,9 @@ int main(int argc, char** argv) {
         x_d1 = x;
         return std::make_pair(y, lat);
     };
-    return tb::run_stream_tb<Vfir_mod_wrap>("fir_mod", stim, fn);
+    auto* dut = new Vfir_mod_wrap;
+    tb::StreamEnv<Vfir_mod_wrap> env(dut);
+    const int rc = env.run("fir_mod", stim, fn);
+    delete dut;
+    return rc;
 }

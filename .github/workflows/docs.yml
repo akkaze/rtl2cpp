@@ -28,8 +28,8 @@ jobs:
         with:
           go-version: 'stable'
 
-      - name: Install d2 master（与 play.d2lang.com 一致，支持 shape port）
-        run: go install oss.terrastruct.com/d2@master
+      - name: Install d2 v0.11.0
+        run: go install github.com/d2lang/d2@v0.11.0
 
       - name: Install mkdocs
         run: pip install mkdocs mkdocs-material mkdocs-d2-plugin

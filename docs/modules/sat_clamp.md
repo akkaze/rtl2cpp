@@ -1,16 +1,16 @@
-# 步骤 ④ · sat_mod（饱和限幅器）
+# 步骤 ④ · sat_clamp（饱和限幅器）
 
-> 对应 RTL：`rtl/sat_mod.sv` · C++ 模型：`cpp_model/sat_mod_cpp.h`
+> 对应 RTL：`rtl/sat_clamp.sv` · C++ 模型：`cpp_model/sat_clamp_cpp.h`
 
-比较器 + 3:1 mux 的**组合直通**模块：把有符号输入夹到 `[-1000, +1000]`。
+比较器 + 3:1 mux 的**单拍寄存**模块：把有符号输入夹到 `[-1000, +1000]`，输出寄存一拍。
 
 ## C++ 模型
 
 ```cpp
 template <int DATA_W = 16, int SAT_MAX = 1000, int SAT_MIN = -1000>
-class sat_mod_cpp {
+class sat_clamp_cpp {
 public:
-    static constexpr int LAT = 0;
+    static constexpr int LAT = 1;
 
     int compute(uint32_t din, uint32_t& dout) const
     {
@@ -28,12 +28,12 @@ public:
 
 ## latency 推导
 
-纯组合、无寄存 ⇒ **LAT = 0**。ready/valid 双向直通（`in.ready = out.ready`、`out.valid = in.valid`），
-在流上不引入任何拍延迟。
+比较/选择逻辑后跟一拍输出寄存 ⇒ **LAT = 1**。
+反压时 `in.ready = !valid_r || out.ready`，`out.valid = valid_r`，数据保持稳定。
 
 ## Driver / Monitor / Scoreboard 对拍
 
-用通用流 runner（`stream_tb.h`），`out_ready` 恒 1：
+用模板化流环境 `tb::StreamEnv`（`tb_env.h`：StreamDriver + StreamMonitor + Scoreboard），`out_ready` 恒 1：
 
 | 定向激励 | 位模式 | 期望输出 | 检查点 |
 |---|---|---|---|
@@ -41,8 +41,8 @@ public:
 | 正饱和 | 1001 / 2000 / 0x7FFF | 1000 | 上夹紧 |
 | 负边界 | 0xFC18（-1000） | -1000 | 不饱和 |
 | 负饱和 | 0xFC17（-1001）/ 0x8000 | -1000 | 下夹紧 |
-| 随机 | 100 笔任意 16 位 | 模型值 | 同拍输出，lat=0 |
+| 随机 | 100 笔任意 16 位 | 模型值 | 下一拍输出，lat=1 |
 
-组合直通模块在流 runner 中：`in_hs` 与 `out_hs` 发生在**同一拍**，`resp - issue == 0` 自动成立。
+寄存模块在流环境中：输入握手后下一拍 `out_valid` 拉高，`resp - issue == 1`。
 
 对拍结果见 [对拍结果汇总](../verification.md)。

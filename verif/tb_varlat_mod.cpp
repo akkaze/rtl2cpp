@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 #include "varlat_mod_cpp.h"
-#include "stream_tb.h"
+#include "tb_env.h"
 
 int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
@@ -23,5 +23,9 @@ int main(int argc, char** argv) {
         const int lat = model.compute(x, y);  // latency = bitwidth(x)+1，逐笔不同
         return std::make_pair(y, lat);
     };
-    return tb::run_stream_tb<Vvarlat_mod_wrap>("varlat_mod", stim, fn);
+    auto* dut = new Vvarlat_mod_wrap;
+    tb::StreamEnv<Vvarlat_mod_wrap> env(dut);
+    const int rc = env.run("varlat_mod", stim, fn);
+    delete dut;
+    return rc;
 }

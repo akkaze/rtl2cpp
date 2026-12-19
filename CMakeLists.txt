@@ -19,11 +19,11 @@ message(STATUS "VERILATOR_ROOT: ${VERILATOR_ROOT}")
 set(RTL_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/rtl)
 set(WRAP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/verif/wrappers)
 set(RTL_ALL
-  ${RTL_DIR}/carry_adder.sv
-  ${RTL_DIR}/mul_mod.sv
-  ${RTL_DIR}/sat_mod.sv
+  ${RTL_DIR}/serial_adder.sv
+  ${RTL_DIR}/shift_add_mul.sv
+  ${RTL_DIR}/sat_clamp.sv
   ${RTL_DIR}/varlat_mod.sv
-  ${RTL_DIR}/pipe_mod.sv
+  ${RTL_DIR}/parallel_pipe.sv
   ${RTL_DIR}/stream_system.sv
 )
 
@@ -37,6 +37,7 @@ set(VL_ARGS
   -Wno-WIDTHTRUNC
   -Wno-WIDTHEXPAND
   -Wno-SYNCASYNCNET
+  -Wno-PINCONNECTEMPTY
 )
 
 enable_testing()
@@ -66,16 +67,16 @@ function(add_vtb NAME TOP TB_SRC)
 endfunction()
 
 # ①② 组合模块：原生端口，无需 wrapper
-add_vtb(tb_carry_adder carry_adder verif/tb_carry_adder.cpp
-        SOURCES ${RTL_DIR}/carry_adder.sv)
-add_vtb(tb_mul_mod mul_mod verif/tb_mul_mod.cpp
-        SOURCES ${RTL_DIR}/mul_mod.sv)
+add_vtb(tb_serial_adder serial_adder verif/tb_serial_adder.cpp
+        SOURCES ${RTL_DIR}/serial_adder.sv)
+add_vtb(tb_shift_add_mul shift_add_mul verif/tb_shift_add_mul.cpp
+        SOURCES ${RTL_DIR}/shift_add_mul.sv)
 
 # ③④⑤⑥⑦⑧⑩ 流模块：wrapper 展平 stream_if，携带全部 RTL 源保证解析
 add_vtb(tb_fir_mod fir_mod_wrap verif/tb_fir_mod.cpp
         SOURCES ${WRAP_DIR}/fir_mod_wrap.sv ${RTL_ALL})
-add_vtb(tb_sat_mod sat_mod_wrap verif/tb_sat_mod.cpp
-        SOURCES ${WRAP_DIR}/sat_mod_wrap.sv ${RTL_ALL})
+add_vtb(tb_sat_clamp sat_clamp_wrap verif/tb_sat_clamp.cpp
+        SOURCES ${WRAP_DIR}/sat_clamp_wrap.sv ${RTL_ALL})
 add_vtb(tb_varlat_mod varlat_mod_wrap verif/tb_varlat_mod.cpp
         SOURCES ${WRAP_DIR}/varlat_mod_wrap.sv ${RTL_ALL})
 add_vtb(tb_gen_mod gen_mod_wrap verif/tb_gen_mod.cpp
@@ -84,8 +85,8 @@ add_vtb(tb_sync_fifo sync_fifo_wrap verif/tb_sync_fifo.cpp
         SOURCES ${WRAP_DIR}/sync_fifo_wrap.sv ${RTL_ALL})
 add_vtb(tb_sink_mod sink_mod_wrap verif/tb_sink_mod.cpp
         SOURCES ${WRAP_DIR}/sink_mod_wrap.sv ${RTL_ALL})
-add_vtb(tb_pipe_mod pipe_mod_wrap verif/tb_pipe_mod.cpp
-        SOURCES ${WRAP_DIR}/pipe_mod_wrap.sv ${RTL_ALL})
+add_vtb(tb_parallel_pipe parallel_pipe_wrap verif/tb_parallel_pipe.cpp
+        SOURCES ${WRAP_DIR}/parallel_pipe_wrap.sv ${RTL_ALL})
 
 # ⑨ 顶层端到端对拍（带 VCD 波形）
 add_vtb(tb_top top tb/tb_top.cpp TRACE SOURCES ${RTL_ALL})

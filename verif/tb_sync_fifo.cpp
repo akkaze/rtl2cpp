@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 #include "sync_fifo_cpp.h"
-#include "stream_tb.h"
+#include "tb_env.h"
 
 int main(int argc, char** argv) {
     Verilated::commandArgs(argc, argv);
@@ -22,5 +22,9 @@ int main(int argc, char** argv) {
         const int lat = model.compute(x, y);  // 恒等映射，LAT=1
         return std::make_pair(y, lat);
     };
-    return tb::run_stream_tb<Vsync_fifo_wrap>("sync_fifo", stim, fn);
+    auto* dut = new Vsync_fifo_wrap;
+    tb::StreamEnv<Vsync_fifo_wrap> env(dut);
+    const int rc = env.run("sync_fifo", stim, fn);
+    delete dut;
+    return rc;
 }
