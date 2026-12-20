@@ -10,12 +10,10 @@
 template <int DATA_W = 16, int NUM = 16>
 class gen_mod_cpp {
 public:
-    static constexpr int LAT = 0;
-
     int compute(uint32_t cnt, uint32_t& x) const
     {
         x = cnt & mask<DATA_W>();  // 输出 = 计数器直通
-        return LAT;
+        return 0;
     }
 };
 ```

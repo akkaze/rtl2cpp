@@ -3,7 +3,7 @@
 本工程把一个 SystemVerilog 流式数据处理系统，**从内往外、从小往大**逐模块改写为纯 C++ 模型，
 并对**每一个模块**用 **Driver / Monitor / Scoreboard** 方法与 RTL 对拍，
 单模块保证功能一致、且 **`compute()` 返回的 latency 与 RTL 实测延迟逐拍一致**；
-顶层 `top` 只做端到端功能对拍，不模拟握手与排队。
+顶层 `top` 的 **checksum 与端到端 `done_cycle` 也必须和 C++ 预测完全相等**。
 
 ## 系统流水线
 
@@ -176,7 +176,7 @@ s8: ⑧ sink_mod\n= adder32 + 寄存\nLAT=33 {
   style.fill: "#d5e8d4"
   style.stroke: "#82b366"
 }
-s9: ⑨ top\n复用全部子模型\n端到端功能对拍 {
+s9: ⑨ top\n复用全部子模型\n功能与总延迟对拍 {
   style.fill: "#e1d5e7"
   style.stroke: "#9673a6"
 }
@@ -188,7 +188,7 @@ s10: ⑩ parallel_pipe\n并行流水\nLAT=max(2,17)+19=36 {
 
 先改写**被复用次数最多的最内层叶子**（`serial_adder` 在 `fir_mod` 中用 2 次、`sink_mod` 中用 1 次），
 再改写其余叶子，然后**用已验证的 C++ 子模型组装父模块**（`fir_mod`、`sink_mod`），
-最后组装顶层 `top` 做端到端功能对拍。
+最后组装顶层 `top`，严格对拍 checksum 与端到端 `done_cycle`。
 
 ## 工程结构
 

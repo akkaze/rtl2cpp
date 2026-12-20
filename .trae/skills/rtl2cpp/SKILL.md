@@ -35,7 +35,7 @@ description: Rewrite RTL modules into pure C++ latency models with per-module Dr
 | 并行流水支路 | **std::max(各支路)** + 汇聚级（parallel_pipe = max(2,17)+18+1 = 36） |
 | 数据相关 | 运行时返回（varlat = bitwidth(din)+1） |
 
-排队/反压**不属于**单模块 latency；驻留时间 = 各段 latency + 排队，只能在顶层逐拍仿真复现。模块 latency 一律在 `out_ready` 恒 1 下测量。
+排队/反压**不属于**单模块 latency；驻留时间 = 各段 latency + 排队，顶层用事务级事件递推复现。模块 latency 一律在 `out_ready` 恒 1 下测量。
 
 ## 4. 每模块 Driver/Monitor/Scoreboard 对拍
 

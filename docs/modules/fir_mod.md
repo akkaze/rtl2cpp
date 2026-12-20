@@ -66,9 +66,6 @@ x_d2 -> fir_mod.u_add2
 template <int DATA_W = 16>
 class fir_mod_cpp {
 public:
-    static constexpr int LAT = shift_add_mul_cpp<DATA_W, 2, DATA_W + 1>::LAT
-                             + 2 * serial_adder_cpp<DATA_W + 2>::LAT + 1;
-
     int compute(uint32_t x, uint32_t x_d1, uint32_t x_d2, uint32_t& y) const
     {
         int lat = 0;

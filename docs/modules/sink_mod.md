@@ -12,8 +12,6 @@
 template <int DATA_W = 16>
 class sink_mod_cpp {
 public:
-    static constexpr int LAT = serial_adder_cpp<32>::LAT + 1;  // 32 + 1
-
     int compute(uint32_t acc, uint32_t din, uint32_t& acc_next) const
     {
         bool cout = false;

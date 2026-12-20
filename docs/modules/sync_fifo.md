@@ -10,19 +10,17 @@
 template <int DATA_W = 16, int DEPTH = 8>
 class sync_fifo_cpp {
 public:
-    static constexpr int LAT = 1;   // 写入后下一拍可读
-
     int compute(uint32_t din, uint32_t& dout) const
     {
         dout = din & mask<DATA_W>();  // 恒等映射
-        return LAT;
+        return 1;
     }
 };
 ```
 
 **为什么 compute 是恒等映射**：FIFO 的功能就是"进什么、出什么"，数据通路无变换；
-真正重要的是**队列行为**（缓冲、排队、反压），这部分显式外置——
-顶层仿真器用 `std::deque` 持有队列，TB 用 valid/ready 握手还原它。
+真正重要的是**队列行为**（缓冲、排队、反压），这部分不属于恒等功能函数；
+顶层用事件拍号递推计入等待，模块 TB 用 valid/ready 握手验证存储延迟。
 这是"时序状态外置"契约在存储模块上的体现。
 
 ## latency 推导

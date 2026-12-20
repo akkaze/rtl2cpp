@@ -1,8 +1,8 @@
 # 对拍结果汇总
 
 全部 **10 个模块**的 Driver / Monitor / Scoreboard 对拍均通过。
-其中 9 个单模块同时判定**功能与 latency**（`resp_cycle - issue_cycle - stall == compute()`）；
-顶层 `top` 只判定端到端 `checksum`——`top_cpp` 是纯函数，不模拟握手与排队。
+9 个单模块判定**功能与 latency**（`resp_cycle - issue_cycle - stall == compute()`）；
+顶层 `top` 严格判定 **checksum 与端到端 `done_cycle` 都和 C++ 预测完全相等**。
 所有 TB 统一使用 `verif/common/tb_env.h` 的模板组件（`ClockDriver` /
 `StreamDriver` / `StartDoneDriver` / `ReadyDriver` / `Monitor` / `Scoreboard`）。
 
@@ -18,7 +18,7 @@
 | ⑥ | `gen_mod` | 0（当拍供数） | 16 笔 + valid 撤销检查 | PASS |
 | ⑦ | `sync_fifo` | 1（写下拍可读） | 116 笔 | PASS |
 | ⑧ | `sink_mod` | 32+1 = 33 | 16 笔累加序列 + `done_o` + checksum=120 | PASS |
-| ⑨ | `top` | 纯函数，不预测端到端拍数 | 16 笔，checksum=105 | PASS |
+| ⑨ | `top` | 事务级事件递推，`done_cycle=679` | 16 笔，checksum=105 | PASS |
 | ⑩ | `parallel_pipe` | `max(2,17)+18+1 = 36` | 116 笔 | PASS |
 
 ```text
@@ -28,15 +28,15 @@
 ## 顶层端到端：C++ 预测 vs RTL 实测
 
 ```text
-[CPP] checksum=105, path latency=79
+[CPP] done @ 679 cycles, checksum=105
 [RTL] done @ 679 cycles, checksum=105
-[top] PASS: 1 笔输出功能一致（latency 未预测）
+[top] PASS: 1 笔输出全部一致（功能 + latency）
 ```
 
-- `top_cpp::compute()` 按顺序复用子模型，得到 **checksum = 105**，与 RTL 一致。
-- 单笔链路 latency = `0(gen) + 1(fifo) + 39(fir) + 5(varlat) + 1(sat) + 33(sink) = 79`。
-- RTL 端到端 `done_cycle = 679` 包含 16 笔之间的重叠、FIFO 排队与反压，
-  属于系统调度行为；纯函数模型不模拟这些细节，因此只作观测打印，不参与判定。
+- `top_cpp::compute()` 复用子模型得到 **checksum = 105**。
+- 各阶段事件拍号按子模型 latency 递推，下游忙时用 `max` 计入等待。
+- 最后一笔在第 647 拍进入 `sink`，再经过 `33-1` 拍完成：
+  **C++ 预测与 RTL 实测均为 `done_cycle = 679`**。
 
 ## 逐笔 `varlat_lat` 与 `y`（top_cpp 输出）
 
@@ -65,5 +65,5 @@
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
-./build/tb_top   # 查看 checksum / 单笔 latency / 逐笔 varlat 表，并生成 tb_top.vcd
+./build/tb_top   # 严格比较 checksum 与 done_cycle，并生成 tb_top.vcd
 ```

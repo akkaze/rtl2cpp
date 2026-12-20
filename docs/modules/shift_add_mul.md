@@ -20,14 +20,12 @@
 template <int A_W, int B_W, int OUT_W>
 class shift_add_mul_cpp {
 public:
-    static constexpr int LAT = B_W;        // 每拍处理乘数 1 bit
-
     int compute(uint32_t a, uint32_t b, uint32_t& p) const
     {
         const uint64_t a_ext = a & mask<A_W>();
         const uint64_t b_ext = b & mask<B_W>();
         p = static_cast<uint32_t>(a_ext * b_ext) & mask<OUT_W>();
-        return LAT;
+        return B_W;
     }
 };
 ```

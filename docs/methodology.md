@@ -70,8 +70,8 @@ top_mod: top 顶层 {
 2. **复用次数优先**：`serial_adder` 被实例化 3 次，改写一次、三处受益，排第 ① 步。
 3. **父模块 = 组装已验证的子模型**：`fir_mod_cpp.h` 内部持有 `shift_add_mul_cpp` 与两个 `serial_adder_cpp`，
    与 RTL 的实例化结构一一对应；`sink_mod_cpp.h` 复用 `serial_adder_cpp<32>`。
-4. **顶层最后**：RTL 顶层在 `rtl/top.sv`；`top_cpp.h` 只复用子模型做端到端功能测试，
-   不模拟握手与排队。
+4. **顶层最后**：RTL 顶层在 `rtl/top.sv`；`top_cpp.h` 复用子模型的功能与 latency，
+   用事务级事件递推预测 `done_cycle`，并与 RTL 严格比较 checksum 和总拍数。
 5. **文件名小写蛇形**：`serial_adder.sv` → `serial_adder_cpp.h`，与 RTL 模块名一一对应。
 
 ## 2. C++ 模型契约
@@ -108,8 +108,8 @@ top_mod: top 顶层 {
 
 !!! note "排队不是模块 latency"
     模块 latency 在**下游无反压**（`out_ready` 恒 1）时测量，只由模块自身结构决定。
-    数据在系统中的驻留时间还包含 FIFO/fir 排队与反压，属于 RTL 顶层调度行为；
-    `top_cpp` 只做端到端功能对拍，不模拟这些细节。
+    顶层总拍数还包含排队与反压；`top_cpp` 用各阶段事件拍号的 `max` 递推复现这些等待，
+    最终 `done_cycle` 必须与 RTL 完全相等。
 
 ## 4. Driver / Monitor / Scoreboard 对拍架构
 

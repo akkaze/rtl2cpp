@@ -10,15 +10,13 @@
 template <int DATA_W = 16, int SAT_MAX = 1000, int SAT_MIN = -1000>
 class sat_clamp_cpp {
 public:
-    static constexpr int LAT = 1;
-
     int compute(uint32_t din, uint32_t& dout) const
     {
         int32_t s = sign_extend<DATA_W>(din);   // 复刻 SV 的 $signed
         if (s > SAT_MAX)      s = SAT_MAX;
         else if (s < SAT_MIN) s = SAT_MIN;
         dout = static_cast<uint32_t>(s) & mask<DATA_W>();
-        return LAT;
+        return 1;
     }
 };
 ```

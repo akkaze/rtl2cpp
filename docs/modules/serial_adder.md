@@ -26,8 +26,6 @@ carry   = (a[k]&b[k]) | (a[k]&carry) | (b[k]&carry)
 template <int W>
 class serial_adder_cpp {
 public:
-    static constexpr int LAT = W;          // 每拍 1 bit
-
     int compute(uint32_t a, uint32_t b, bool cin,
                 uint32_t& sum, bool& cout) const
     {
@@ -41,7 +39,7 @@ public:
             c = (ai & bi) | (ai & c) | (bi & c);
         }
         cout = (c != 0);
-        return LAT;                        // latency 走返回值
+        return W;                          // latency 走返回值
     }
 };
 ```
